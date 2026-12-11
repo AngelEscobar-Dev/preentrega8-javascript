@@ -13,8 +13,13 @@ class Producto {
     }
 }
 
-// Productos iniciales
-const catalogoProductos = [
+// Claves de localStorage
+const CLAVE_CATALOGO = "tienda_catalogo";
+const CLAVE_CARRITO = "tienda_carrito";
+const CLAVE_CONTADOR_ID = "tienda_contador_id";
+
+// Datos iniciales por defecto
+const productosPorDefecto = [
     new Producto(1, "Teclado mecánico", 25000, "Periféricos", 10),
     new Producto(2, "Mouse inalámbrico", 15000, "Periféricos", 15),
     new Producto(3, "Monitor 24''", 120000, "Pantallas", 5),
@@ -22,8 +27,32 @@ const catalogoProductos = [
     new Producto(5, "Webcam HD", 30000, "Video", 4)
 ];
 
-const carritoCompras = [];
-let contadorId = 6;
+// Recupera el catálogo guardado o carga los productos iniciales usando ??
+function cargarCatalogoInicial() {
+    const datosGuardados = JSON.parse(localStorage.getItem(CLAVE_CATALOGO)) ?? null;
+
+    if (datosGuardados === null) {
+        return productosPorDefecto.map((item) => {
+            const { id, nombre, precio, categoria, stock } = item;
+            return new Producto(id, nombre, precio, categoria, stock);
+        });
+    }
+
+    return datosGuardados.map((item) => {
+        const { id, nombre, precio, categoria, stock } = item;
+        return new Producto(id, nombre, precio, categoria, stock);
+    });
+}
+
+// Recupera el carrito guardado o devuelve array vacío usando ??
+function cargarCarritoInicial() {
+    return JSON.parse(localStorage.getItem(CLAVE_CARRITO)) ?? [];
+}
+
+// Estado de la aplicación sincronizado con Storage
+let catalogoProductos = cargarCatalogoInicial();
+let carritoCompras = cargarCarritoInicial();
+let contadorId = parseInt(localStorage.getItem(CLAVE_CONTADOR_ID)) || 6;
 
 // Elementos del DOM
 const formProducto = document.getElementById("form-producto");
@@ -33,24 +62,28 @@ const inputPrecio = document.getElementById("input-precio");
 const inputStock = document.getElementById("input-stock");
 const mensajeFeedback = document.getElementById("mensaje-feedback");
 const inputBusqueda = document.getElementById("input-busqueda");
+const btnResetStorage = document.getElementById("btn-reset-storage");
 const contenedorItems = document.getElementById("contenedor-items");
 const contenedorCarrito = document.getElementById("contenedor-carrito");
 const totalCarrito = document.getElementById("total-carrito");
 const btnVaciar = document.getElementById("btn-vaciar");
+const btnConfirmar = document.getElementById("btn-confirmar");
 
-// Muestra mensajes en pantalla
-function mostrarFeedback(texto, tipo) {
-    mensajeFeedback.textContent = texto;
-    mensajeFeedback.className = "mensaje-feedback";
-
-    if (tipo === "exito") {
-        mensajeFeedback.classList.add("mensaje-exito");
-    } else {
-        mensajeFeedback.classList.add("mensaje-error");
-    }
+// Guarda el estado completo en localStorage
+function guardarEstadoEnStorage() {
+    localStorage.setItem(CLAVE_CATALOGO, JSON.stringify(catalogoProductos));
+    localStorage.setItem(CLAVE_CARRITO, JSON.stringify(carritoCompras));
+    localStorage.setItem(CLAVE_CONTADOR_ID, String(contadorId));
 }
 
-// Dibuja las tarjetas de productos
+// Muestra mensajes en pantalla usando operador ternario
+function mostrarFeedback(texto, tipo) {
+    mensajeFeedback.textContent = texto;
+    const claseTipo = tipo === "exito" ? "mensaje-exito" : "mensaje-error";
+    mensajeFeedback.className = "mensaje-feedback " + claseTipo;
+}
+
+// Dibuja las tarjetas de productos usando destructuring
 function renderizarProductos(lista) {
     contenedorItems.innerHTML = "";
 
@@ -60,17 +93,21 @@ function renderizarProductos(lista) {
     }
 
     lista.forEach((producto) => {
+        const { id, nombre, categoria, precio, stock } = producto;
+        const precioConIva = producto.calcularPrecioConIva().toFixed(0);
+        const textoStock = stock > 0 ? "Stock: " + stock : "Sin stock";
+
         const tarjeta = document.createElement("div");
         tarjeta.className = "tarjeta-producto";
 
         tarjeta.innerHTML = `
             <div class="info-producto">
-                <h3>${producto.nombre}</h3>
-                <p>Categoría: ${producto.categoria} | Precio: $${producto.precio} (c/IVA: $${producto.calcularPrecioConIva().toFixed(0)}) | Stock: ${producto.stock}</p>
+                <h3>${nombre}</h3>
+                <p>Categoría: ${categoria} | Precio: $${precio} (c/IVA: $${precioConIva}) | ${textoStock}</p>
             </div>
             <div class="acciones-producto">
-                <button type="button" class="btn-comprar" data-id="${producto.id}">Comprar</button>
-                <button type="button" class="btn-eliminar" data-id="${producto.id}">Eliminar</button>
+                <button type="button" class="btn-comprar" data-id="${id}">Comprar</button>
+                <button type="button" class="btn-eliminar" data-id="${id}">Eliminar</button>
             </div>
         `;
 
@@ -78,7 +115,7 @@ function renderizarProductos(lista) {
     });
 }
 
-// Dibuja el carrito y calcula el total
+// Dibuja el carrito y calcula el total usando destructuring
 function renderizarCarrito() {
     contenedorCarrito.innerHTML = "";
 
@@ -89,11 +126,12 @@ function renderizarCarrito() {
     }
 
     carritoCompras.forEach((item) => {
+        const { nombre, cantidad, subtotal } = item;
         const fila = document.createElement("div");
         fila.className = "item-carrito";
         fila.innerHTML = `
-            <span>${item.nombre} (x${item.cantidad})</span>
-            <span>Subtotal c/IVA: $${item.subtotal.toFixed(0)}</span>
+            <span>${nombre} (x${cantidad})</span>
+            <span>Subtotal c/IVA: $${subtotal.toFixed(0)}</span>
         `;
         contenedorCarrito.appendChild(fila);
     });
@@ -102,7 +140,7 @@ function renderizarCarrito() {
     totalCarrito.textContent = "Total (IVA incluido): $" + total.toFixed(0);
 }
 
-// Agrega un producto nuevo desde el formulario
+// Agrega un producto nuevo y actualiza Storage
 function manejarAgregarProducto(event) {
     event.preventDefault();
 
@@ -130,10 +168,11 @@ function manejarAgregarProducto(event) {
     contadorId = contadorId + 1;
     catalogoProductos.push(nuevoProducto);
 
+    guardarEstadoEnStorage();
     formProducto.reset();
     inputBusqueda.value = "";
     renderizarProductos(catalogoProductos);
-    mostrarFeedback("Producto '" + nuevoProducto.nombre + "' agregado al catálogo.", "exito");
+    mostrarFeedback("Producto '" + nuevoProducto.nombre + "' guardado en catálogo.", "exito");
 }
 
 // Filtra el catálogo según lo escrito en el buscador
@@ -149,7 +188,7 @@ function manejarBusqueda() {
     renderizarProductos(filtrados);
 }
 
-// Suma una unidad al carrito y resta stock
+// Suma una unidad al carrito, descuenta stock y persiste
 function agregarUnidadAlCarrito(idProducto) {
     const producto = catalogoProductos.find((item) => item.id === idProducto);
 
@@ -178,12 +217,13 @@ function agregarUnidadAlCarrito(idProducto) {
         });
     }
 
+    guardarEstadoEnStorage();
     manejarBusqueda();
     renderizarCarrito();
     mostrarFeedback("Agregaste 1 unidad de '" + producto.nombre + "' al carrito.", "exito");
 }
 
-// Elimina un producto del catálogo y también del carrito si estaba cargado
+// Elimina un producto del catálogo, lo quita del carrito y actualiza Storage
 function eliminarProductoDelCatalogo(idProducto) {
     const indiceCatalogo = catalogoProductos.findIndex((item) => item.id === idProducto);
 
@@ -191,7 +231,7 @@ function eliminarProductoDelCatalogo(idProducto) {
         return;
     }
 
-    const eliminado = catalogoProductos[indiceCatalogo];
+    const { nombre } = catalogoProductos[indiceCatalogo];
     catalogoProductos.splice(indiceCatalogo, 1);
 
     const indiceCarrito = carritoCompras.findIndex((item) => item.id === idProducto);
@@ -199,14 +239,16 @@ function eliminarProductoDelCatalogo(idProducto) {
         carritoCompras.splice(indiceCarrito, 1);
     }
 
+    guardarEstadoEnStorage();
     manejarBusqueda();
     renderizarCarrito();
-    mostrarFeedback("Se eliminó '" + eliminado.nombre + "' del catálogo.", "exito");
+    mostrarFeedback("Se eliminó '" + nombre + "' del catálogo y del almacenamiento.", "exito");
 }
 
-// Detecta clics en los botones de cada tarjeta
+// Detecta clics en los botones dinámicos usando optional chaining (?.)
 function manejarClickCatalogo(event) {
-    const idProducto = parseInt(event.target.getAttribute("data-id"));
+    const idTexto = event.target?.getAttribute("data-id");
+    const idProducto = parseInt(idTexto);
 
     if (isNaN(idProducto)) {
         return;
@@ -221,7 +263,7 @@ function manejarClickCatalogo(event) {
     }
 }
 
-// Vacía el carrito y devuelve el stock al catálogo
+// Vacía el carrito, devuelve el stock y actualiza Storage
 function vaciarCarrito() {
     if (carritoCompras.length === 0) {
         mostrarFeedback("El carrito ya se encuentra vacío.", "error");
@@ -236,9 +278,42 @@ function vaciarCarrito() {
     });
 
     carritoCompras.splice(0, carritoCompras.length);
+    localStorage.removeItem(CLAVE_CARRITO);
+    guardarEstadoEnStorage();
     manejarBusqueda();
     renderizarCarrito();
     mostrarFeedback("Se vació el carrito y se restauró el stock.", "exito");
+}
+
+// Finaliza la compra manteniendo el stock descontado y limpiando el carrito
+function confirmarCompra() {
+    if (carritoCompras.length === 0) {
+        mostrarFeedback("Agregá al menos un producto antes de confirmar.", "error");
+        return;
+    }
+
+    carritoCompras.splice(0, carritoCompras.length);
+    localStorage.removeItem(CLAVE_CARRITO);
+    guardarEstadoEnStorage();
+    renderizarCarrito();
+    mostrarFeedback("Compra confirmada con éxito. Stock actualizado.", "exito");
+}
+
+// Limpia localStorage y vuelve a los datos iniciales
+function restaurarDatosIniciales() {
+    localStorage.removeItem(CLAVE_CATALOGO);
+    localStorage.removeItem(CLAVE_CARRITO);
+    localStorage.removeItem(CLAVE_CONTADOR_ID);
+
+    catalogoProductos = cargarCatalogoInicial();
+    carritoCompras = [];
+    contadorId = 6;
+    inputBusqueda.value = "";
+
+    guardarEstadoEnStorage();
+    renderizarProductos(catalogoProductos);
+    renderizarCarrito();
+    mostrarFeedback("Datos restaurados a los valores iniciales.", "exito");
 }
 
 // Eventos
@@ -246,7 +321,10 @@ formProducto.addEventListener("submit", manejarAgregarProducto);
 inputBusqueda.addEventListener("keyup", manejarBusqueda);
 contenedorItems.addEventListener("click", manejarClickCatalogo);
 btnVaciar.addEventListener("click", vaciarCarrito);
+btnConfirmar.addEventListener("click", confirmarCompra);
+btnResetStorage.addEventListener("click", restaurarDatosIniciales);
 
 // Carga inicial
+guardarEstadoEnStorage();
 renderizarProductos(catalogoProductos);
 renderizarCarrito();
