@@ -1,4 +1,4 @@
-﻿* {
+* {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
@@ -162,9 +162,14 @@ button {
     margin-bottom: 0;
 }
 
-.barra-busqueda input {
-    width: 100%;
-    max-width: 320px;
+.controles-catalogo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.controles-catalogo input {
+    min-width: 240px;
 }
 
 .grilla-productos {
@@ -220,11 +225,18 @@ button {
 
 .resumen-carrito {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
     padding-top: 12px;
     border-top: 1px solid #e2e8f0;
     font-weight: bold;
+}
+
+.acciones-carrito {
+    display: flex;
+    gap: 8px;
 }
 
 .texto-vacio {
