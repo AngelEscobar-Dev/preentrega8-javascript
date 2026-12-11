@@ -1,25 +1,22 @@
-﻿# Pre-entrega 7 - Simulador de Tienda (DOM y Eventos)
+# Pre-entrega 8 - Simulador de Tienda (DOM y LocalStorage)
 
-Proyecto correspondiente al Módulo 7 del curso de JavaScript en Coderhouse.
+Proyecto correspondiente al Módulo 8 del curso de JavaScript en Coderhouse.
 
 ## Qué hace el simulador
-- Renderiza dinámicamente el catálogo de productos y el carrito de compras en el DOM sin utilizar `prompt`, `alert` ni `console.log`.
-- Permite agregar nuevos productos mediante un formulario sin recargar la página (`submit`).
-- Filtra productos en tiempo real por nombre o categoría mediante evento de teclado (`keyup`).
-- Permite comprar unidades (descontando stock y sumando al carrito con IVA incluido) y eliminar ítems del catálogo mediante eventos de clic (`click`).
-- Muestra mensajes de estado y validación directamente en pantalla.
+- Persiste el catálogo de productos, las cantidades en stock, el carrito de compras y el contador de IDs en `localStorage` mediante `JSON.stringify()` y `JSON.parse()`.
+- Mantiene todos los cambios tras recargar la página (`F5`).
+- Utiliza operadores modernos (`? :`, `??` y `?.`) y desestructuración de objetos para leer y renderizar propiedades.
+- Permite agregar productos, filtrar por teclado, comprar unidades, eliminar ítems, vaciar el carrito (restaurando stock), confirmar la compra y restaurar el almacenamiento inicial.
+- Toda la interacción se resuelve en el DOM sin `prompt`, `alert` ni `console`.
 
 ## Estructura del proyecto
-- `index.html`: estructura semántica de la aplicación en la raíz.
-- `css/style.css`: estilos y layout de tarjetas, formulario y mensajes de feedback.
-- `js/main.js`: modelo de datos, selección de nodos, renderizado dinámico y manejo de eventos.
-
-## Cómo ejecutarlo
-1. Descargar o clonar el repositorio.
-2. Abrir `index.html` en el navegador web.
+- `index.html`: estructura HTML en la raíz.
+- `css/style.css`: estilos del simulador.
+- `js/main.js`: lógica de persistencia con `localStorage`, renderizado dinámico y eventos.
 
 ## Checklist de pruebas realizadas
-- Alta de producto con campos válidos y validación de campos vacíos o números negativos.
-- Filtrado por teclado con coincidencias parciales en minúsculas y búsqueda sin resultados.
-- Compra de unidades hasta agotar stock y bloqueo cuando el stock llega a 0.
-- Eliminación de productos del catálogo y vaciado del carrito.
+- Agregar producto, recargar página (`F5`) y comprobar persistencia.
+- Agregar productos al carrito, recargar (`F5`) y verificar que se mantienen unidades y stock descontado.
+- Eliminar producto del catálogo y comprobar que desaparece de pantalla, carrito y `localStorage`.
+- Vaciar carrito (devuelve stock) vs Confirmar compra (mantiene stock descontado y limpia carrito).
+- Restaurar datos iniciales mediante `localStorage.removeItem()`.
