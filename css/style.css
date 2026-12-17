@@ -1,3 +1,4 @@
+
 * {
     box-sizing: border-box;
     margin: 0;
@@ -13,7 +14,7 @@ body {
 
 .encabezado {
     background-color: #1e293b;
-    color: #ffffff;
+    color: white;
     padding: 20px;
     text-align: center;
 }
@@ -38,7 +39,7 @@ body {
 }
 
 section {
-    background-color: #ffffff;
+    background-color: white;
     border: 1px solid #dbe1e8;
     border-radius: 8px;
     padding: 20px;
@@ -92,7 +93,7 @@ button {
 
 .btn-primario {
     background-color: #2563eb;
-    color: #ffffff;
+    color: white;
     font-weight: bold;
 }
 
@@ -102,7 +103,7 @@ button {
 
 .btn-secundario {
     background-color: #64748b;
-    color: #ffffff;
+    color: white;
 }
 
 .btn-secundario:hover {
@@ -111,7 +112,7 @@ button {
 
 .btn-comprar {
     background-color: #16a34a;
-    color: #ffffff;
+    color: white;
 }
 
 .btn-comprar:hover {
@@ -120,7 +121,7 @@ button {
 
 .btn-eliminar {
     background-color: #dc2626;
-    color: #ffffff;
+    color: white;
 }
 
 .btn-eliminar:hover {
