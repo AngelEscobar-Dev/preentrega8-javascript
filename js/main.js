@@ -1,4 +1,3 @@
-
 // Productos iniciales
 const productosIniciales = [
     { id: 1, nombre: "Teclado mecánico", precio: 25000, categoria: "Periféricos", stock: 10 },
@@ -13,10 +12,10 @@ const claveCatalogo = "tienda_catalogo";
 const claveCarrito = "tienda_carrito";
 const claveContador = "tienda_contador";
 
-// Recuperar los datos guardados
+// Recuperar los datos guardados (patrón unificado)
 let catalogoProductos = JSON.parse(localStorage.getItem(claveCatalogo)) ?? JSON.parse(JSON.stringify(productosIniciales));
 let carritoCompras = JSON.parse(localStorage.getItem(claveCarrito)) ?? [];
-let contadorId = parseInt(localStorage.getItem(claveContador)) || 6;
+let contadorId = JSON.parse(localStorage.getItem(claveContador)) ?? 6;
 
 // Elementos del DOM
 const formProducto = document.getElementById("form-producto");
@@ -37,7 +36,7 @@ const btnResetStorage = document.getElementById("btn-reset-storage");
 function guardarDatos() {
     localStorage.setItem(claveCatalogo, JSON.stringify(catalogoProductos));
     localStorage.setItem(claveCarrito, JSON.stringify(carritoCompras));
-    localStorage.setItem(claveContador, contadorId);
+    localStorage.setItem(claveContador, JSON.stringify(contadorId));
 }
 
 // Mostrar mensajes
@@ -73,10 +72,16 @@ function renderizarProductos(lista) {
             </div>
 
             <div class="acciones-producto">
-                <button type="button" class="btn-comprar" data-id="${id}">Comprar</button>
-                <button type="button" class="btn-eliminar" data-id="${id}">Eliminar</button>
+                <button type="button" class="btn-comprar">Comprar</button>
+                <button type="button" class="btn-eliminar">Eliminar</button>
             </div>
         `;
+
+        const btnComprar = tarjeta.querySelector(".btn-comprar");
+        const btnEliminar = tarjeta.querySelector(".btn-eliminar");
+
+        btnComprar.addEventListener("click", () => agregarUnidadAlCarrito(id));
+        btnEliminar.addEventListener("click", () => eliminarProductoDelCatalogo(id));
 
         contenedorItems.appendChild(tarjeta);
     });
@@ -88,7 +93,7 @@ function renderizarCarrito() {
 
     if (carritoCompras.length === 0) {
         contenedorCarrito.innerHTML = '<p class="texto-vacio">El carrito está vacío.</p>';
-        totalCarrito.textContent = "Total (IVA incluido): $0";
+        totalCarrito.textContent = "Total (IVA incluido): $0.00";
         return;
     }
 
@@ -117,7 +122,7 @@ function manejarAgregarProducto(event) {
     const nombre = inputNombre.value.trim();
     const categoria = inputCategoria.value.trim();
     const precio = parseFloat(inputPrecio.value);
-    const stock = parseInt(inputStock.value);
+    const stock = parseInt(inputStock.value, 10);
 
     if (nombre === "" || categoria === "") {
         mostrarFeedback("Completá el nombre y la categoría.", "error");
@@ -222,22 +227,6 @@ function eliminarProductoDelCatalogo(idProducto) {
     mostrarFeedback("Se eliminó " + nombre + " del catálogo.", "exito");
 }
 
-// Detectar los botones del catálogo
-function manejarClickCatalogo(event) {
-    const idTexto = event.target.getAttribute("data-id");
-    const idProducto = parseInt(idTexto);
-
-    if (isNaN(idProducto)) {
-        return;
-    }
-
-    if (event.target.className === "btn-comprar") {
-        agregarUnidadAlCarrito(idProducto);
-    } else if (event.target.className === "btn-eliminar") {
-        eliminarProductoDelCatalogo(idProducto);
-    }
-}
-
 // Vaciar carrito y devolver el stock
 function vaciarCarrito() {
     if (carritoCompras.length === 0) {
@@ -290,8 +279,7 @@ function restaurarDatosIniciales() {
 
 // Eventos
 formProducto.addEventListener("submit", manejarAgregarProducto);
-inputBusqueda.addEventListener("keyup", manejarBusqueda);
-contenedorItems.addEventListener("click", manejarClickCatalogo);
+inputBusqueda.addEventListener("input", manejarBusqueda);
 btnVaciar.addEventListener("click", vaciarCarrito);
 btnConfirmar.addEventListener("click", confirmarCompra);
 btnResetStorage.addEventListener("click", restaurarDatosIniciales);
